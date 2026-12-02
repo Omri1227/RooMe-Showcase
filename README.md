@@ -31,6 +31,11 @@ flowchart LR
 
 The local ranking engine evaluates compatible candidate listings for an individual seeker. The global optimizer instead considers all eligible seeker–listing pairs, balancing recommendation coverage, listing exposure, allocation fairness and match quality. Recommendations are not confirmed leases or bookings.
 
+## Technical documentation
+
+- [Core algorithms](docs/algorithms.md) — ranking, graph search and global optimization.
+- [System architecture](docs/architecture.md) — client, API, persistence and worker responsibilities.
+
 ## Project scope
 
 This repository is a documentation-only portfolio showcase. The application source code, production configuration, proprietary parameters and user data are not included. The diagrams are simplified engineering illustrations, not screenshots or measured results.
