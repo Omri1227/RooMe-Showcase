@@ -1,6 +1,6 @@
 # RooMe — Intelligent Apartment & Roommate Matching
 
-**A full-stack mobile application for finding a shared apartment and the people who already live in it.** RooMe was built for the student rental market around Ben-Gurion University in Be'er Sheva. It combines compatibility scoring, graph search over a social network, a mixed-integer program over the whole marketplace, and a staged pipeline for learning from user behavior.
+**A full-stack mobile application for finding a shared apartment and the people who already live in it.** It was built for the student rental market around Ben-Gurion University in Be'er Sheva, and it combines compatibility scoring, graph search, mixed-integer optimization and a staged machine-learning pipeline.
 
 > This is a documentation-only showcase. The application source code, configuration, tuned parameters and data are private.
 
@@ -12,14 +12,11 @@ The market runs on Facebook groups and WhatsApp chats. A listing is a post with 
 
 ## The Solution
 
-RooMe matches seekers with an apartment *and* its household. Seekers describe their budget, lifestyle and what matters to them. Households describe the apartment, the current roommates and whom they are willing to take in. The app then:
+RooMe matches seekers with an apartment *and* its household. Seekers swipe through a feed of eligible apartments, each with an explainable match percentage and their connection to the current roommates. Twice a day, they receive up to three curated recommendations. Owners review scored applicants, and contact details are revealed only after a mutual match.
 
-- ranks eligible apartments in a swipe-style feed, each with an explainable match percentage;
-- shows how the seeker is connected to the current roommates: a friend, a friend of a friend, a classmate, someone from the same hometown;
-- gives each eligible seeker up to three recommendations twice a day ("Top 3"), allocated across the whole marketplace;
-- handles applications and owner decisions, and reveals contact details only after a mutual match.
+<!-- Phase 2: two-phone seeker/owner workflow GIF -->
 
-Each of these product questions maps onto a distinct computational problem:
+Each product question maps onto a distinct computational problem:
 
 | Product question | Computational problem | Approach |
 |---|---|---|
@@ -30,87 +27,54 @@ Each of these product questions maps onto a distinct computational problem:
 
 ## Engineering Highlights
 
-<!-- Phase 2: algorithm slide 1 (local matching) -->
+<!-- Phase 2: Local Matching slide -->
 ### 1. Local matching: weighted compatibility scoring
 
-**Problem.** One seeker–apartment pair is judged on eleven criteria with different scales, including rent against budget, walking time to campus, age and study-year gaps with the current roommates, cleanliness and social habits, and smoking, pets and gender policies. People weigh these differently, and real profiles are often incomplete.
+Fit depends on eleven criteria, from rent and walking time to roommates' ages, cleanliness, smoking and pets. People weigh these differently, and profiles are often incomplete. Deal-breakers are **hard filters**, applied in both directions: the household's rules and the seeker's. The remaining pairs get an **importance-weighted average** of per-criterion matches. Importance changes a criterion's weight, never its curve. Missing data is removed from the calculation, not counted as a mismatch. Users see a percentage with a per-criterion breakdown.
 
-**Algorithm.** Deal-breakers are handled first as hard filters. For example, a smoker is never shown a household that does not accept smokers, and rent well beyond the seeker's budget is excluded. Every remaining pair receives an importance-weighted score:
+→ [Deep dive: formula, worked example, two-sided compatibility](docs/local-matching.md)
 
-```
-score = 100 · Σ a_k · w_k · r_k · m_k  /  Σ a_k · w_k · r_k
-```
+<!-- Phase 2: Social Graph slide -->
+### 2. Social graph: hop-layered dynamic programming
 
-Here `m_k ∈ [0,1]` is the match on criterion *k*, `w_k` is its base weight, `r_k` is the seeker's personal importance, and `a_k ∈ {0,1}` marks whether the criterion can be computed from real data.
+Knowing someone in the apartment matters. Users form a **weighted graph** whose edges are friendships, shared degree and year, and shared hometown. A friend's friend can be a stronger connection than a direct hometown link, so neither fewest-hops nor classic shortest-path search fits. A **three-round, Bellman–Ford-style dynamic program** finds the exact strongest *simple* path of up to three edges, verified against brute force. Users see "how you're connected" to the current roommates, and the match score gets a bounded bonus.
 
-**Why it fits.**
-- **Importance changes the weight, not the curve.** Marking walking distance as important makes the walk count more, but it doesn't make a 15-minute walk score worse.
-- **Missing data is neither a penalty nor free points.** An unavailable criterion leaves both the numerator and the denominator. A percentage based on fewer than two criteria is not shown.
-- **The match is two-sided.** Smoking, pets and gender are checked from the seeker's preferences and from the household's admission policy. A seeker cannot discount the household's side by marking the criterion as unimportant.
-- **The score is deterministic and explainable.** Every score can be reproduced from a stored feature snapshot and comes with a per-criterion breakdown.
+→ [Deep dive: path strength, algorithm, simple-path handling, complexity](docs/social-graph.md)
 
-**In the app.** The match percentage and breakdown on every feed card, and the applicant score that apartment owners see.
+<!-- Phase 2: Global MILP slide -->
+### 3. Global matching: lexicographic MILP
 
-<!-- Phase 2: algorithm slide 2 (social graph) -->
-### 2. Social graph: graph algorithms
+If everyone received their personal top three, the same few apartments would be recommended to everyone. Top 3 is therefore solved as an **allocation on a bipartite graph** of seekers and apartments, with match scores as edge weights. A **mixed-integer linear program** optimizes seven levels in strict priority order: seekers with at least one, two and three recommendations; listings with exposure; fairness relative to free rooms; match quality; then a deterministic tie-break. A **maximum b-matching** guarantees that candidate pruning never reduces first-recommendation coverage. These are recommendations, not leases.
 
-**Problem.** In a tight student community, knowing someone in the apartment is one of the strongest signals there is. Some connections are direct, but many are indirect: a friend's roommate, a classmate of a friend.
+→ [Deep dive: formulation, the seven levels, pruning proof, solver and fallback](docs/global-matching.md)
 
-**Model.** Users are vertices. Each pair of users has at most one undirected edge, which carries every relation between them: an accepted friendship, the same institution, degree and year, or the same hometown. Each combination of relations has a strength. A path's strength is the geometric mean of its edge strengths, multiplied by a decay factor that falls with each extra hop. Paths are limited to three edges.
+<!-- Phase 2: Personalized Learning visualization -->
+### 4. Personalized learning: hierarchical logistic regression
 
-**Algorithm.** A hop-layered dynamic program does three Bellman–Ford-style relaxation rounds. Layer *h* holds the strongest path of exactly *h* edges to each vertex, and the layers are compared at the end. Path value builds up monotonically along a path, so each layer extends the best paths of the previous one exactly. Keeping a second-best first hop lets the search exclude walks that revisit a vertex, so every result is a simple path.
+Fixed weights are a reasoned starting point; behavior reveals more. Swipes become **implicit-feedback labels** on immutable feature snapshots. A global logistic model learns per-criterion weights and curve corrections, regularized toward the deterministic weights. Per-user adjustments are then shrunk toward the global model, so new users start from it. Learned scores are blended in through α, which increases only after gates on data volume and significant improvement are passed. **Current status:** the pipeline is implemented and tested, but the deployment runs at Stage 0 (α = 0). No learned model affects what users see.
 
-**Why it fits.** Classic Bellman–Ford minimizes an additive cost. Here the goal is the *strongest* simple path, which without a length limit is a longest-path-type problem. The three-hop limit reflects how quickly an introduction loses meaning, and it keeps the search exact and cheap. The implementation is tested against brute-force path enumeration.
-
-**In the app.** A "how you're connected" path on apartments and profiles, and a bounded social bonus added to the match score. The API returns only the relation types along a path, never internal weights.
-
-<!-- Phase 2: algorithm slide 3 (global MILP) -->
-### 3. Global matching: mixed-integer linear programming
-
-**Problem.** If every seeker simply received their personal top three, the most attractive apartments would appear in nearly everyone's list. A household with one free room would be flooded with requests while other listings were never shown. Top 3 is a scarce, curated surface, so it is allocated *jointly* rather than ranked independently.
-
-**Model.** Seekers and eligible apartments form a bipartite graph, with match scores as edge weights. A binary variable `x[u,a]` decides whether apartment *a* is recommended to seeker *u*, subject to:
-- at most three recommendations per seeker, and at most one variable per pair;
-- a per-listing recommendation capacity proportional to its share of the market's free rooms, with headroom.
-
-**Objective.** A lexicographic sequence of seven solves. Each optimum is fixed as a constraint before the next level runs:
-1. maximize the number of seekers who receive at least one, then two, then three recommendations;
-2. maximize the number of listings that receive any exposure;
-3. minimize allocation above each listing's proportional target, using a convex piecewise-linear penalty;
-4. maximize total match quality;
-5. apply a deterministic, hash-based tie-break.
-
-**Why it fits.** The priorities are explicit and ordered: coverage, then exposure, then fairness, then quality. None of them is traded against another through hand-tuned weights. Constraints such as capacity and the three-item limit hold exactly, not approximately.
-
-**Engineering.** Candidates are pruned per seeker. A maximum b-matching on the full graph is added back to the candidates, which guarantees that pruning cannot reduce first-recommendation coverage. The model is solved with PuLP/CBC under time budgets, with warm starts, an explicit quality status and a validated greedy fallback.
-
-**In the app.** The Top 3 tab, recomputed at 00:00 and 12:00 Israel time. These are **recommendations, not leases**: capacity limits how often a listing is shown, not who gets the room. Not every seeker is guaranteed three items, and not every run is proven optimal. The run records which case occurred.
-
-## Learning From User Behavior
-
-The deterministic score encodes a sensible prior, but people's actual choices reveal more. RooMe includes a complete pipeline for moving gradually from fixed weights to personalized ranking.
-
-- **Signals.** Right swipes and "Interested" are positive labels; left swipes and "Not interested" are negative. An item shown without any action is treated as censored, not negative. Each impression stores its serve-time features and its position, for bias correction.
-- **Hierarchical logistic regression.** A *global* layer, retrained weekly, learns per-criterion coefficients and small curve corrections. Gaussian priors centered on the deterministic weights regularize it, so with no data it reduces to the deterministic ranking. A *personal* layer, refit nightly, adds per-user adjustments that are shrunk toward the global model. A model whose learned curves are not monotone in match quality is rejected.
-- **Controlled rollout.** Learned scores are blended as `(1 − α) · deterministic + α · learned`. The blend weight α increases through gated stages, each requiring enough data and a statistically significant improvement over the deterministic model. An automatic guardrail rolls back if engagement drops.
-
-**Current status.** The datasets, training, evaluation, model registry, rollout controls and scheduled jobs are implemented and tested. The deployed system runs at **Stage 0 (α = 0)**: every ranking and percentage users see is deterministic. No learned model currently influences recommendations, and none will until real usage data passes the gates.
+→ [Deep dive: model, priors, worked example, evaluation and rollout](docs/personalized-learning.md)
 
 ## Architecture & Deployment
 
-<!-- Phase 2: architecture diagram and app screenshots -->
-- **Client:** Flutter/Dart with Riverpod. The UI sits on a pure-Dart application core that handles sessions, repositories, typed errors, pagination and a read-only offline cache.
-- **API contract:** FastAPI serves a versioned REST API (`/api/v1`). Its OpenAPI specification generates the Dart transport client, so the client and server cannot drift apart silently.
-- **Domain services:** eligibility, scoring, the social graph, Top 3 optimization, learning, applications and the apartment lifecycle are separate services behind the API.
-- **Persistence:** SQLModel on SQLite, with Alembic migrations that are tested in both directions. A unit-of-work boundary keeps multi-step writes atomic.
-- **Background worker:** a separate APScheduler process runs Top 3, model training, retries and cleanup. A database lease ensures that only one scheduler is active, and per-slot job tracking makes runs idempotent. The optimizer runs outside a long database transaction and publishes its snapshot atomically.
-- **Images:** a private Cloudflare R2 bucket. Clients upload through presigned URLs, and images are served through short-lived signed URLs. Location metadata is stripped, and GPS-tagged uploads are refused.
-- **Google Maps:** used server-side only. Geocoding validates an owner's address at building level, and the Routes API computes walking time to the nearest campus gate, which feeds the walking-distance criterion. Exact addresses stay hidden until a match.
-- **Deployment:** a Docker image on Railway. The API and the worker run as separate processes in one container that shares a SQLite volume, with health checks and a single replica.
+<!-- Phase 2: architecture diagram -->
+- **Flutter/Dart + Riverpod** client with a Dart API client **generated from the OpenAPI contract** of a versioned **FastAPI** REST API.
+- **Domain services** share one set of eligibility rules, so the feed, Top 3 and the optimizer cannot disagree.
+- **SQLModel + SQLite + Alembic**, with transactional writes and reversible, tested migrations.
+- **A separate worker process** runs the scheduled optimization and training. A database lease and per-slot job records prevent duplicate runs.
+- **Cloudflare R2** stores images privately and serves them through short-lived signed URLs. **Google Maps** runs server-side only, to validate addresses and compute walking times to campus.
+- **Railway** hosts a pre-release deployment: the API and the worker run as two processes in one container, sharing the SQLite volume. There is no public launch yet.
 
-**Status.** The backend is deployed on Railway as a pre-release environment, populated with a seeded demo community for testing. The iOS client is in pre-release device testing. The app has not launched publicly, so there are no usage or performance figures to report.
+→ [Deep dive: architecture decisions, reliability and trade-offs](docs/architecture.md)
 
 ## Technical Documentation
 
-- [Algorithms](docs/algorithms.md): the scoring model, the graph search, the MILP formulation and the learning pipeline in more depth, including their limitations.
-- [Architecture](docs/architecture.md): the client, API, persistence, worker, storage and deployment, and the reasoning behind them.
+| Document | Covers |
+|---|---|
+| [Local matching](docs/local-matching.md) | Hard filters, the scoring formula, missing data, explainability |
+| [Social graph](docs/social-graph.md) | Graph model, hop-layered DP, correctness, complexity |
+| [Global matching](docs/global-matching.md) | Bipartite MILP, seven lexicographic levels, pruning, solver |
+| [Personalized learning](docs/personalized-learning.md) | Hierarchical logistic regression, rollout, current status |
+| [Architecture](docs/architecture.md) | Client, API, persistence, worker, R2, Maps, Railway |
+
+An [overview of how the components connect](docs/algorithms.md) is also available.
