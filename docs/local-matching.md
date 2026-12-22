@@ -133,12 +133,12 @@ Scoring one pair is O(k + |household| · |group|): eleven criteria, with the age
 
 <img src="../media/screenshots/01-feed-compatibility.webp" alt="Feed card with a 98 percent match score" width="300">
 
-- **Seeker:** a match percentage on each feed card and Top 3 item, and a breakdown on the apartment page showing which criteria matched, which didn't, and which couldn't be evaluated.
+- **Seeker:** a match percentage on each feed card and on the apartment page, with a breakdown there showing which criteria matched, which didn't, and which couldn't be evaluated.
 - **Owner:** each applicant's deterministic score and breakdown for that apartment. It is never the seeker's personalized score.
 - **No misleading numbers:** a pair that fails a filter but is still visible, for example through a shared link or an existing application, is shown without a percentage.
 
 ## 10. Limitations
 
 - Base weights and curves are product decisions based on how students choose apartments, not values fitted to data. The [learning layer](personalized-learning.md) is designed to test them against real behavior, but it is not active yet.
-- Scores rank apartments for one seeker. They are not calibrated probabilities, and they are not comparable across seekers.
+- Scores rank apartments for one seeker. They are not calibrated probabilities, and nothing calibrates them across seekers. The global optimization still adds them up, which is [an explicit modeling assumption](global-matching.md#9-scope-and-limitations).
 - Household-level criteria depend on how completely the current roommates filled in their profiles.

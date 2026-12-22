@@ -11,6 +11,8 @@ A mobile app that matches students with a shared apartment **and the roommates w
 
 **[▶ Watch the demo](https://omri1227.github.io/RooMe-Showcase/demo/)** &nbsp;·&nbsp; **[Try the algorithms](https://omri1227.github.io/RooMe-Showcase/#explore)** &nbsp;·&nbsp; [Read the deep dives](docs/README.md)
 
+Designed and built by **[Omri Schein](https://github.com/Omri1227)**
+
 <a href="https://omri1227.github.io/RooMe-Showcase/demo/"><img src="media/video/roome-demo-preview.gif" alt="Two phones side by side. Noa swipes right on an apartment, Omer reviews her profile and accepts, and both can now talk." width="860"></a>
 
 <sub>Real app screens with synthetic people and homes. Click for the full 83-second walkthrough.</sub>
@@ -21,7 +23,7 @@ A mobile app that matches students with a shared apartment **and the roommates w
 
 I ran into this as a student in Be'er Sheva. Finding a room here usually means moving in with two or three people you have never met. Listings tell you the price and the street. They don't tell you whether you'll get along, whether the kitchen stays clean, or that your classmate's best friend lives there.
 
-Housing sites match people to *apartments*. The harder question is whether they fit the *household*, and whether the household wants them too. RooMe treats both as one matching problem.
+Housing sites match people to *apartments*. The harder question is whether they fit the *household*, and whether the household wants them too. RooMe checks both sides: a household's rules decide who is eligible, the score ranks what fits the student, and the household makes the final choice.
 
 ## The product
 
@@ -35,9 +37,9 @@ Each product question turned out to be a different computational problem.
 
 | Product question | Computational problem | Approach |
 |---|---|---|
-| How well do this student and this home fit each other? | Scoring many criteria under hard constraints | Two-way filters, then a weighted average that handles missing data |
+| How well does this home fit this student, within the household's rules? | Scoring many criteria under hard constraints | Two-way filters, then a weighted average that handles missing data |
 | Do I know someone who lives there? | Strongest path of at most three edges in a weighted graph | Dynamic programming in three rounds, in the style of Bellman–Ford |
-| Which homes should we recommend, given everyone else? | Allocation on a bipartite graph | Mixed-integer linear programming with goals solved in strict priority order |
+| Which homes should we recommend, given everyone else? | Allocation on a bipartite graph | Integer linear programming (MILP with yes/no variables), goals solved in strict priority order |
 | What can we learn from likes and passes? | Learning from implicit feedback | Hierarchical logistic regression, **built but not yet influencing scores** |
 
 ## Explore it yourself
@@ -82,11 +84,11 @@ A **Flutter** app talks to a **FastAPI** backend through a client generated from
 | Decision | Why | What it costs |
 |---|---|---|
 | Solve recommendations on a schedule, not on request | A tap never waits for a solver | Lists are fresh twice a day, not every second |
-| Settle coverage and fairness before match quality | No home is flooded while others are never shown, and no student loses a list to improve someone else's | In the demo market, the average score drops from 90.4 to 87.7 |
+| Settle coverage and fairness before match quality | Exposure is capped by free rooms, and match quality can never reduce how many students or homes are covered | Some students get a slightly weaker list. In the demo market, the average score drops from 90.4 to 87.7 |
 | SQLite instead of a database server | Full transactions with nothing extra to operate | One writer and one machine; PostgreSQL is the growth path |
 | Learned ranking starts at zero influence | A new model must prove itself before it affects anyone | No personalization from behavior yet |
 
-Correctness is checked, not assumed. The path search and the optimizer are compared with brute force on small cases, and concurrency tests cover competing writes. The backend has more than 1,800 test functions and the app more than 400.
+Correctness is checked, not assumed. On small random cases, the optimizer must match an exhaustive search on all six goals, and the path search must match a full enumeration of paths. Concurrency tests cover competing writes. In total, the backend has more than 1,800 test functions and the app more than 400.
 
 **Status:** working pre-release. The backend is deployed with a seeded demo community, and the iOS app is in device testing. There is no public launch, so I make no claims about usage or performance.
 
@@ -96,4 +98,4 @@ I identified the problem, shaped the product, defined the matching logic, and ma
 
 The application's source code is private. The [technical documentation](docs/README.md) explains the algorithms in depth, including limitations.
 
-<sub>All people, homes and scores are synthetic, and demo weights, curves and cutoffs are illustrative. [Credits](CREDITS.md)</sub>
+<sub>All people, homes and scores are synthetic, and demo weights, curves and cutoffs are illustrative. [Credits](docs/CREDITS.md)</sub>

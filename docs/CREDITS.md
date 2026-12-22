@@ -17,8 +17,8 @@
 | A9 | [midascode](https://pixabay.com/users/midascode-2412635/) | [photo 1336160](https://pixabay.com/photos/kitchen-dining-room-dining-table-1336160/) | Pixabay Content License |
 | A10 | [manbob86](https://pixabay.com/users/manbob86-2516790/) | [photo 1872191](https://pixabay.com/photos/living-room-sofa-a-drawer-house-1872191/) | Pixabay Content License |
 
-**Fonts.** [Rubik](assets/licenses/OFL-Rubik.txt) and [Heebo](assets/licenses/OFL-Heebo.txt), SIL Open Font License 1.1.
+**Fonts.** [Rubik](../assets/licenses/OFL-Rubik.txt) and [Heebo](../assets/licenses/OFL-Heebo.txt), SIL Open Font License 1.1.
 
-**Icons.** [Lucide](assets/licenses/Lucide-ISC.txt), ISC license. **Formulas in the PDFs.** KaTeX, MIT license.
+**Icons.** [Lucide](../assets/licenses/Lucide-ISC.txt), ISC license. **Formulas in the PDFs.** KaTeX, MIT license.
 
 **RooMe** name, logo, screens, text and diagrams © Omri Schein. The application's source code is private.

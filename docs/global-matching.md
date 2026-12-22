@@ -62,7 +62,7 @@ z[a] ≤ ℓ_a                               ∀a     a listing counts as covere
 
 ## 4. The seven lexicographic levels
 
-Six goals and a final tie-break. The illustrated case study counts them that way.
+Every variable is a yes/no choice, so the model is a 0–1 integer program, a special case of a MILP. It has six goals and a final tie-break. The illustrated case study counts them that way.
 
 | Level | Objective | Intent |
 |---|---|---|
@@ -155,5 +155,7 @@ Each run reports `OPTIMAL`, `FEASIBLE_NONOPTIMAL` or `FALLBACK`. The **fallback*
 - **Recommendations, not room allocation.** The optimizer decides what each seeker is *shown*. Applications, owner decisions and leases are handled separately and are not constrained by the optimizer.
 - Not every seeker receives three items, or any. Eligibility structure can leave some seekers with nothing, and L1 finds the maximum number that can be served.
 - Not every run is proven optimal. The stored status records which runs are.
+- L6 adds scores across seekers, which treats a point as worth the same for everyone. That is a modeling assumption, because each seeker's score uses their own importance weights. It applies only after coverage and fairness are fixed. Normalizing per seeker, or improving the worst-off seeker first, are alternatives.
+- Coverage levels maximize *how many* seekers are served. They don't protect a particular seeker: some receive a weaker list than their personal best three.
 - Top 3 uses no exploration and no reciprocity term. It allocates on match scores only.
 - The guarantee from pruning applies to L1 only (§5).
