@@ -2,7 +2,17 @@
 
 [← Back to README](../README.md)
 
-RooMe combines four algorithmic components and one system architecture. Each has its own deep dive:
+RooMe combines four algorithmic components and one system architecture. Each has its own deep dive. Prefer pictures? Start with a demo or a case study.
+
+| Topic | Interactive | Illustrated case study |
+|---|---|---|
+| Match scoring and learning | [Open the demo](https://omri1227.github.io/RooMe-Showcase/interactive/match-scoring/) | [PDF, 15 pages](case-studies/match-scoring.pdf) |
+| Social graph | [Open the demo](https://omri1227.github.io/RooMe-Showcase/interactive/social-graph/) | [PDF, 13 pages](case-studies/social-graph.pdf) |
+| Global optimization | [Open the demo](https://omri1227.github.io/RooMe-Showcase/interactive/global-optimization/) | [PDF, 14 pages](case-studies/global-optimization.pdf) |
+| System architecture | [Open the demo](https://omri1227.github.io/RooMe-Showcase/interactive/architecture/) | [PDF, 6 pages](case-studies/architecture.pdf) |
+
+## Deep dives
+
 
 | Document | Question it answers | Core technique | Runs | Status |
 |---|---|---|---|---|

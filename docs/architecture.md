@@ -1,10 +1,13 @@
 # Architecture
 
-[← Back to README](../README.md) · [Documentation index](algorithms.md)
+[← Back to README](../README.md) · [Documentation index](README.md)
+
+**[▶ Try the interactive demo](https://omri1227.github.io/RooMe-Showcase/interactive/architecture/)** · [Illustrated case study (PDF, 6 pages)](case-studies/architecture.pdf)
+
+<img src="../media/diagrams/architecture.webp" alt="The app talks to an API. The API and a worker share one database in one container." width="760">
 
 This document describes how the system is structured and, above all, why. The algorithms that run inside it are covered in [local matching](local-matching.md), [social graph](social-graph.md), [global matching](global-matching.md) and [personalized learning](personalized-learning.md).
 
-<!-- Phase 2: architecture diagram (replaces or accompanies the text diagram below) -->
 ```mermaid
 flowchart LR
     subgraph Client["iOS client (Flutter)"]
@@ -43,14 +46,14 @@ flowchart LR
 - **Flutter/Dart with Riverpod.** Presentation and state management sit on a pure-Dart application core. The core owns sessions and token refresh, repositories, typed errors, cursor pagination and a read-only offline cache. It has no Flutter dependency, so it is tested without the UI.
 - **Generated transport layer.** The Dart API client is generated from the server's OpenAPI specification. A contract change shows up as a compile-time difference, not a runtime surprise.
 - **Offline behavior.** Previously loaded data can be read offline. Writes require a connection. That avoids conflict resolution for actions that other people depend on, such as applications and owner decisions.
-- **Localization.** The API uses stable English codes for every enumeration, and the client maps them to Hebrew labels in a right-to-left UI.
+- **Localization.** The API uses stable English codes for every enumeration. The client maps them to Hebrew, in a right-to-left UI, or to English.
 - **Image caching.** The disk cache is keyed by the object URL without its signature, so a renewed signed URL doesn't re-download an image.
 
 ## API
 
 - **Versioned REST** under `/api/v1`. Within a version, only backward-compatible changes are allowed: new optional fields, endpoints, enum values and error codes. Clients must tolerate unknown values.
 - **One error envelope** (`{"error": {"code", "message", "details"}}`) with stable codes, listed per endpoint in the specification. Clients branch on the code, never on the message text.
-- **Cursor pagination** for every list that can grow.
+- **Cursor pagination** for growing lists such as applicants and matches. The feed is served in ranked batches.
 - **Authentication:** short-lived access tokens with refresh tokens that rotate on every use. Reusing a refresh token is refused.
 - **FastAPI** was chosen because the OpenAPI document is derived from typed request and response models, which is what makes the generated client reliable. The scientific Python stack (SciPy, PuLP) is also available in-process for the optimizer and the learning pipeline.
 
@@ -58,7 +61,7 @@ flowchart LR
 
 Each business area is a separate service behind the API: eligibility and hard filters, scoring, the social graph, ranking and Top 3, learning, applications, invitations and roommates, the apartment lifecycle, addresses and distances, notifications, and storage. Routers stay thin. Services own the rules and the transactions.
 
-The eligibility and hard-filter rules are pure functions shared by the feed, Top 3 candidate generation, the optimizer and the like and interest actions. The scoring engine applies the same rules to its own inputs, so a new caller cannot accidentally score an ineligible pair.
+The eligibility and hard-filter rules are pure functions shared by the feed, Top 3 candidate generation, the optimizer and the like and interest actions. The scoring engine re-checks the price cutoff and the household's admission policies itself, so no caller can score a pair that breaks them.
 
 ## Persistence
 
@@ -75,13 +78,13 @@ A separate process, built on APScheduler, runs the scheduled jobs: the [Top 3 op
 - **Idempotent slots.** Each job run is recorded per time slot, and a slot that has already succeeded is not executed again.
 - **Robust triggers.** Jobs fire from a slot schedule computed explicitly in local time, not from a plain cron trigger, so daylight-saving changes and clock jumps cannot skip or repeat a slot.
 - **Long work outside transactions.** The Top 3 market is read in one consistent read transaction. The MILP is then solved with no transaction open, and the validated result is published atomically.
-- **Observable status.** Each run stores its lifecycle status and, for Top 3, its optimization quality and per-level solver statistics. A token-protected health endpoint reports worker liveness and job health.
+- **Observable status.** Each run stores its lifecycle status and, for Top 3, its optimization quality and per-level solver statistics. An internal health check reports worker liveness and job health.
 
 ## External services
 
 ### Cloudflare R2: private image storage
 
-- The bucket is **private**. The server issues presigned upload URLs, and clients upload directly to R2, so image bytes never pass through the API.
+- The bucket is **private**. The server issues presigned upload URLs, and clients upload directly to R2, so uploads and downloads never pass through the API. The server only reads the start of each file to verify it.
 - The database stores object references. Responses carry **short-lived signed download URLs**. An unsigned URL is refused.
 - **Location privacy:** the client strips image metadata before upload, and the server rejects GPS-tagged images.
 - Uploads that are never attached to a profile or apartment are released and deleted by the worker.
@@ -94,25 +97,29 @@ A separate process, built on APScheduler, runs the scheduled jobs: the [Top 3 op
 - Provider failures leave the address or distance pending, and the worker retries it. Daily usage guards cap cost. Distances are never invented: a missing distance is treated as unavailable in scoring.
 - Seekers see rounded minutes and meters. Exact coordinates and building numbers are not shown before a match.
 
+### Built, but not active in the beta
+
+Push delivery, Facebook friend sync, email delivery, crash reporting and analytics are implemented behind provider interfaces and switched off.
+
 ## Deployment
 
 - **Railway**, built from a Dockerfile, with a persistent volume for the database and a readiness health check (database reachable, migrations at head) on each deploy.
 - **API and worker in one container, as two processes.** A Railway volume attaches to a single service, and both processes need the same SQLite file. The entrypoint runs migrations, starts both processes, and exits if either one stops, so the platform restarts the whole container. Exactly one replica runs.
 - **Deploys** are built from a dedicated deployment branch. Before a schema upgrade, the database is backed up and the upgrade is rehearsed on a copy of that backup.
 
-**Status.** The backend is deployed on Railway as a pre-release environment with a seeded demo community. It has been verified end to end, including private image delivery through R2, Maps-backed address validation and walking-distance computation, and the scheduled worker. The iOS client is in pre-release device testing. There is no public launch, and no production traffic or performance figures are claimed.
+**Status.** The backend is deployed on Railway as a pre-release environment with a seeded demo community. The deployment was verified end to end in October 2026, including private image delivery through R2, Maps-backed address validation and walking-distance computation, and the scheduled worker. The iOS client is in pre-release device testing. There is no public launch, and no production traffic or performance figures are claimed.
 
 ## Reliability and privacy
 
 - **Failure states are explicit.** Optimizer runs report `OPTIMAL`, `FEASIBLE_NONOPTIMAL` or `FALLBACK`. Address and distance computations report pending or failed states, and the client has dedicated offline and storage-unavailable states.
-- **Data minimization.** Contact details are revealed only after a mutual match. Social paths expose relation types, never weights. Internal model parameters are never sent to the client.
-- **Retention.** Behavioral learning data is kept for a rolling window. Account deletion removes the user's learning data along with the rest of their data.
+- **Data minimization.** Contact details are revealed only after a mutual match. Social paths expose relation types, never weights. Social edge strengths and learned-model parameters are never sent to the client.
+- **Retention.** Behavioral learning data is kept for a rolling window. Account deletion removes sign-in details, contact details, friendships and learning data. An anonymous record stays, so other people's history remains consistent.
 - **Rate limiting** on sign-in. Errors are returned in one format, without stack traces or framework banners.
 
 ## Testing approach
 
 - Domain unit tests, including exact reproduction of reference scoring examples.
-- **Brute-force cross-checks** for the graph search and for the optimizer on small markets, and mutation-style checks that confirm those tests would catch regressions.
+- **Brute-force cross-checks** for the graph search and for the optimizer on small markets. During development, key steps were removed by hand to confirm that the tests fail without them.
 - **Contract tests:** the committed OpenAPI snapshot must equal the document the code generates, every operation follows the versioning and error-envelope rules, and every error code observed in the test suite must be documented.
 - Integration tests, and **concurrency tests** for contested writes.
 - **Migration tests** (upgrade, downgrade and re-upgrade) and drift checks.

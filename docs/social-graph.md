@@ -1,8 +1,10 @@
 # Social Graph: Hop-Layered Dynamic Programming
 
-[← Back to README](../README.md) · [Documentation index](algorithms.md)
+[← Back to README](../README.md) · [Documentation index](README.md)
 
-<!-- Phase 2: Social Graph slide -->
+**[▶ Try the interactive demo](https://omri1227.github.io/RooMe-Showcase/interactive/social-graph/)** · [Illustrated case study (PDF, 13 pages)](case-studies/social-graph.pdf)
+
+<img src="../media/diagrams/social-graph.webp" alt="A graph of 19 fictional students. The strongest path from Noa to Omer runs through Daniel." width="760">
 
 In Be'er Sheva's student community, "I already know someone who lives there" is often the deciding factor. The social graph answers: **what is the strongest short chain of relationships between this seeker and the current roommates of an apartment?** The result is shown as a connection path and adds a bounded bonus to the [match score](local-matching.md).
 
@@ -128,14 +130,16 @@ An earlier version copied tie lists when excluding a first hop, which made dense
 ## 7. Verification
 
 - A brute-force enumeration of all simple paths of up to three edges is compared with the dynamic program on seeded random graphs. Targeted tests cover exact ties, walks back through the source or the target, and the fallback to the second-best first hop.
-- Mutation-style checks confirm that removing the target-exclusion logic makes those tests fail.
+- During development, the target-exclusion logic was removed by hand to confirm that those tests fail without it.
 - Property tests check that the bonus stays within its bounds for every path shape, that a stronger edge never lowers it, and that an extra hop of equal strength always lowers it.
 - Concurrency tests cover graph-version bumps under simultaneous writes.
 
 ## 8. What the user sees
 
+<img src="../media/screenshots/02-roommates-and-connections.webp" alt="Apartment page showing the connection You, Daniel Katz, Omer Cohen" width="300">
+
 - **On an apartment:** "how you're connected" to the current roommates, for example *you → Dana (friend) → Yossi (same degree and year)*.
-- **On a profile:** the same path to another user, and friend suggestions drawn from people within reach.
+- **On a profile:** the same path to another user, and friend suggestions that put people within reach first.
 - **In the score:** a bounded social bonus added to the deterministic score, then capped at 100.
 - **Privacy:** the API returns the people on the path and the relation types of each edge, never edge weights, strengths or numeric values. If no path of three hops or fewer exists, the response contains no path and the bonus is zero.
 

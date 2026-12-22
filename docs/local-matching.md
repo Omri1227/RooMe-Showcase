@@ -1,8 +1,10 @@
 # Local Matching: Weighted Compatibility Scoring
 
-[← Back to README](../README.md) · [Documentation index](algorithms.md)
+[← Back to README](../README.md) · [Documentation index](README.md)
 
-<!-- Phase 2: Local Matching slide -->
+**[▶ Try the interactive demo](https://omri1227.github.io/RooMe-Showcase/interactive/match-scoring/)** · [Illustrated case study (PDF, 15 pages)](case-studies/match-scoring.pdf)
+
+<img src="../media/diagrams/match-scoring.webp" alt="How filters, eleven weighted criteria and a social connection become a 98 percent match score." width="760">
 
 Local matching answers one question for one pair: **how well does this seeker fit this apartment and its current household, and does the household fit the seeker?** It produces the deterministic match score behind the feed, the apartment page, the owner's applicant list and the input to [global matching](global-matching.md).
 
@@ -38,14 +40,14 @@ Hard filters run first, on every surface that shows apartments: the feed, the To
 - listing type (a room in a shared apartment, or a whole apartment) and household fit;
 - group size: a seeker searching with friends needs enough free rooms;
 - a price cutoff relative to budget;
-- age and year tolerances, applied **in both directions**: the seeker's tolerance against the roommates, and the household's tolerance against every member of the seeker's group;
+- age and year tolerances, applied **in both directions**: the seeker's tolerance against the roommates, and the household's tolerance against the seeker and, for age, every member of the seeker's group;
 - maximum walking time, when the seeker marked distance as important;
 - the household's admission policies for smokers, pets and gender.
 
 Two properties matter for correctness:
 
-- **Unknown values never exclude.** A roommate without a known age is not compared, and an unanswered preference means "any". Nothing is invented. The exception is walking distance: if the seeker made it a requirement and no computed distance exists, the pair is not treated as eligible.
-- **The scoring engine enforces the same rules.** The filters and the engine share the same pure rule functions, and the engine refuses to score a pair that breaks a policy or the price cutoff, whoever calls it.
+- **Unknown values never exclude.** A roommate without a known age is not compared, and an unanswered preference means "any". Nothing is invented. The main exception is walking distance: if the seeker made it a requirement and no computed distance exists, the pair is not treated as eligible.
+- **The scoring engine enforces the price and policy rules too.** The filters and the engine share the same pure rule functions, and the engine refuses to score a pair that breaks a policy or the price cutoff, whoever calls it.
 
 ## 4. The score
 
@@ -54,7 +56,8 @@ score = 100 · Σ_k a_k · w_k · r_k · m_k  /  Σ_k a_k · w_k · r_k
 
 m_k ∈ [0, 1]   match on criterion k (fixed, importance-free curve)
 w_k            base weight of k (the base weights sum to 100)
-r_k            the seeker's importance multiplier for k (unanswered → 1)
+r_k            the seeker's importance multiplier for k (1 for price, and
+               for an unanswered age or year importance)
 a_k ∈ {0, 1}   availability: 1 if k can be computed from real data
 ```
 
@@ -68,27 +71,27 @@ The score is a weighted average of the match values, with weights `w_k · r_k` r
 
 For age and academic year, importance also tightens the hard filter. Once the filter alone guarantees a perfect match on that criterion, a larger weight would add the same constant to the numerator and denominator of every visible apartment. That only dilutes the other criteria. So these two multipliers rise with importance up to the base weight and stop there.
 
-### Worked example (illustrative numbers)
+### Worked example (illustrative weights and match values)
 
-Four criteria, base weights 30 / 25 / 25 / 20. The seeker rated price 5/5 (`r = 5/3`), distance 3/5 (`r = 1`) and cleanliness 2/5 (`r = 2/3`). No roommate has entered an academic year, so the year criterion is unavailable.
+Four criteria, base weights 30 / 25 / 25 / 20. The seeker rated distance 5/5 (`r = 5/3`) and cleanliness 2/5 (`r = 2/3`). Seekers state a budget but don't rate the importance of price, so there `r = 1`. No roommate has entered an academic year, so the year criterion is unavailable.
 
 | Criterion | `w` | `r` | `m` | `a` | `w·r·m` | `w·r` |
 |---|---|---|---|---|---|---|
-| Price (10% over budget) | 30 | 1.667 | 0.75 | 1 | 37.50 | 50.00 |
-| Walking distance (8 min) | 25 | 1.000 | 1.00 | 1 | 25.00 | 25.00 |
+| Price (slightly over budget) | 30 | 1.000 | 0.80 | 1 | 24.00 | 30.00 |
+| Walking distance (12 min) | 25 | 1.667 | 0.80 | 1 | 33.33 | 41.67 |
 | Cleanliness (one level off) | 25 | 0.667 | 0.50 | 1 | 8.33 | 16.67 |
 | Academic year | 20 | 1.000 | — | **0** | — | — |
-| **Total** | | | | | **70.83** | **91.67** |
+| **Total** | | | | | **65.67** | **88.33** |
 
-`score = 100 · 70.83 / 91.67 = 77.3`
+`score = 100 · 65.67 / 88.33 = 74.3`
 
 How the missing year is handled changes the result:
 
 | Treatment of the missing year | Score | Problem |
 |---|---|---|
-| Treat as 0 (mismatch) | 63.4 | Punishes the apartment for its roommates' incomplete profiles |
-| Treat as 1 (perfect) | 81.3 | Rewards missing data |
-| **Remove from both sums (RooMe)** | **77.3** | Reflects only what is known |
+| Treat as 0 (mismatch) | 60.6 | Punishes the apartment for its roommates' incomplete profiles |
+| Treat as 1 (perfect) | 79.1 | Rewards missing data |
+| **Remove from both sums (RooMe)** | **74.3** | Reflects only what is known |
 
 ## 5. Two-sided compatibility
 
@@ -101,7 +104,7 @@ m = s_seeker · s_household
 - `s_seeker`: does the household meet the seeker's preference? For example, someone smokes at home and the seeker doesn't smoke.
 - `s_household`: does the seeker meet the household's admission policy? For example, the seeker brings a pet and the household doesn't accept pets.
 
-If the household side fails, the multiplier is floored at the base weight, so a seeker cannot make a household's objection disappear by marking the criterion as unimportant. A seeker who smokes or has a pet is never penalized on their *own* side for it. In practice the strictest policy violations are hard filters (§3), so the two-sided score mostly captures softer stated preferences.
+If the household side fails, the pair is excluded by a hard filter and gets no score, so a seeker cannot make a household's objection disappear by marking the criterion as unimportant. For scored pairs, `m` therefore reflects the seeker's side. A seeker who smokes or has a pet is never penalized on their *own* side for it.
 
 ## 6. Missing data
 
@@ -114,7 +117,7 @@ Each criterion has explicit availability rules. For example:
 | Walking distance | the distance has not been computed, has no walking route, or the institution has no campus gates configured |
 | Price | no active room, or no budget |
 
-Unavailable criteria leave both sums. If fewer than two criteria are available, the pair is still ranked but **no percentage is shown**. One example is an apartment listed as a whole with an unknown walking distance, where only the price remains: a single criterion would display 100 for any apartment within budget. If nothing is available, or the pair is excluded, the score is null and the item ranks last.
+Unavailable criteria leave both sums. If too few criteria are available, the pair is still ranked but **no percentage is shown**. One example is an apartment listed as a whole with an unknown walking distance, where only the price remains: a single criterion would display 100 for any apartment within budget. If nothing is available, or the pair is excluded, the score is null and the item ranks last.
 
 ## 7. Explainability and reproducibility
 
@@ -127,6 +130,8 @@ Unavailable criteria leave both sums. If fewer than two criteria are available, 
 Scoring one pair is O(k + |household| · |group|): eleven criteria, with the age comparisons over every member of the seeker's group against every roommate. Households are small, so in practice it is linear in the number of candidate apartments for a feed request. The hard filters are applied in a fixed number of database queries for a batch of apartments, not one query per apartment.
 
 ## 9. What the user sees
+
+<img src="../media/screenshots/01-feed-compatibility.webp" alt="Feed card with a 98 percent match score" width="300">
 
 - **Seeker:** a match percentage on each feed card and Top 3 item, and a breakdown on the apartment page showing which criteria matched, which didn't, and which couldn't be evaluated.
 - **Owner:** each applicant's deterministic score and breakdown for that apartment. It is never the seeker's personalized score.

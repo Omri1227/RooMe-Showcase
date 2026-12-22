@@ -1,8 +1,10 @@
 # Global Matching: Lexicographic MILP for Top 3
 
-[← Back to README](../README.md) · [Documentation index](algorithms.md)
+[← Back to README](../README.md) · [Documentation index](README.md)
 
-<!-- Phase 2: Global MILP slide -->
+**[▶ Try the interactive demo](https://omri1227.github.io/RooMe-Showcase/interactive/global-optimization/)** · [Illustrated case study (PDF, 14 pages)](case-studies/global-optimization.pdf)
+
+<img src="../media/diagrams/global-optimization.webp" alt="Two graphs of 14 students and 10 apartments. Personal best lists crowd three apartments, and lists chosen together spread out." width="760">
 
 Top 3 gives each eligible seeker up to three recommended apartments twice a day. Unlike the feed, it is not a per-user ranking. It is a **marketplace-wide allocation**: who is shown which apartment is decided for all seekers at once, using the [match scores](local-matching.md) as edge weights.
 
@@ -24,7 +26,7 @@ The goal is therefore stated as a ranked set of marketplace objectives: first **
 
 | Symbol | Meaning |
 |---|---|
-| `U` | eligible seekers: searching, onboarded, active within the last week, with at least one eligible apartment |
+| `U` | eligible seekers: searching, onboarded, recently active, with at least one eligible apartment |
 | `A` | apartments that appear in at least one eligible pair |
 | `P ⊆ U × A` | eligible pairs, after the same [hard filters](local-matching.md#3-hard-filters-before-scoring) as the feed |
 | `q[u,a]` | integer quality: the match score scaled to an integer |
@@ -56,9 +58,11 @@ z[a] ≤ ℓ_a                               ∀a     a listing counts as covere
 ```
 
 - Variables exist only for eligible candidate pairs, so ineligible recommendations cannot be expressed and duplicates are impossible.
-- The all-zero solution is feasible at every level, so no stage can become infeasible.
+- The all-zero solution is feasible for L1, and each level's solution stays feasible for the next, so no stage can become infeasible.
 
 ## 4. The seven lexicographic levels
+
+Six goals and a final tie-break. The illustrated case study counts them that way.
 
 | Level | Objective | Intent |
 |---|---|---|
@@ -87,7 +91,7 @@ L5 objective = Σ_a Σ_k cost[a,k] · w[a,k]
 
 ### L7: deterministic, slot-rotating tie-break
 
-`h[u,a]` is derived from a cryptographic hash of the slot and the pair. Identical inputs in the same slot always produce the same snapshot. Exact ties can resolve differently in the next slot, so listings with low ids are not permanently favored.
+`h[u,a]` is derived from a cryptographic hash of the slot and the pair. Identical inputs in the same slot produce the same snapshot, unless a wall-clock limit is reached first. Exact ties can resolve differently in the next slot, so listings with low ids are not permanently favored.
 
 ## 5. Candidate pruning that provably keeps coverage
 
@@ -112,7 +116,7 @@ This guarantee covers L1 only. Later levels optimize over `C` and are not claime
 | Solver | PuLP model, solved with CBC (open source, bundled), single thread, fixed seed, deterministic build order. The model builder does not depend on the solver, so HiGHS could be substituted. |
 | Warm starts | Each level starts from the previous level's solution, which is always feasible under the new constraints. |
 | Budgets | a per-level wall-clock limit and an authoritative total limit; before each level, `limit = min(per-level, total − elapsed)`. |
-| Node limit | Each level has a node limit, so an unproven incumbent depends on the inputs, not on machine speed. |
+| Node limit | Each level has a node limit, so an unproven incumbent normally depends on the inputs, not on machine speed. The wall-clock limits remain as a safety net. |
 | Robustness | The solver process is run and monitored by the backend. It is killed if it overruns its limit, killed and retried if it stalls without CPU progress, and warm-start files are handled for cross-platform paths. |
 
 ### Complexity
@@ -139,8 +143,10 @@ Each run reports `OPTIMAL`, `FEASIBLE_NONOPTIMAL` or `FALLBACK`. The **fallback*
 
 ## 8. Snapshots and what the user sees
 
+<img src="../media/screenshots/03-top-3.webp" alt="Top 3 screen with three ranked apartments" width="300">
+
 - The worker runs Top 3 at 00:00 and 12:00 Israel time. It builds the market inside one read transaction for a consistent view, solves outside any database transaction, and publishes the snapshot atomically. A per-slot job record prevents a slot from running twice.
-- Each run stores its configuration and scoring versions, counts (seekers, apartments, eligible and candidate pairs, demand), per-level status, objective, gap and runtime, and the pruning diagnostics.
+- Each run stores its configuration and scoring versions, counts (seekers, apartments, eligible and candidate pairs, demand), per-level status, objective and runtime, and the pruning diagnostics.
 - **In the app:** the Top 3 tab shows up to three apartments, ordered by match score, each with *Interested* and *Not interested* actions. Those actions feed the [learning pipeline](personalized-learning.md).
 - **At read time,** an entry is shown only while the pair is still eligible and the seeker is still searching. Entries can disappear between runs, for example when a room is taken, but the snapshot is never refilled or rewritten mid-slot.
 

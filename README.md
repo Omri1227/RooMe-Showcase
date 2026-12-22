@@ -1,80 +1,99 @@
-# RooMe — Intelligent Apartment & Roommate Matching
+<div align="center">
 
-**A full-stack mobile application for finding a shared apartment and the people who already live in it.** It was built for the student rental market around Ben-Gurion University in Be'er Sheva, and it combines compatibility scoring, graph search, mixed-integer optimization and a staged machine-learning pipeline.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/logo-dark.png">
+  <img src="media/logo-light.png" alt="RooMe" width="230">
+</picture>
 
-> This is a documentation-only showcase. The application source code, configuration, tuned parameters and data are private.
+# Find the apartment. Meet the people.
 
-## The Problem
+A mobile app that matches students with a shared apartment **and the roommates who already live in it**,<br>using graph search, mathematical optimization and explainable scoring.
 
-For many students in Be'er Sheva, renting means taking a room in an apartment that already has two or three roommates. Student life is concentrated in a few neighborhoods within walking distance of campus, so those roommates often become part of your daily social life. Rent, the walk to campus and the move-in date matter. So do the household questions: Does anyone smoke? How clean is the kitchen? Is the living room full of friends every Thursday? Do I already know someone who knows them?
+**[▶ Watch the demo](https://omri1227.github.io/RooMe-Showcase/demo/)** &nbsp;·&nbsp; **[Try the algorithms](https://omri1227.github.io/RooMe-Showcase/#explore)** &nbsp;·&nbsp; [Read the deep dives](docs/README.md)
 
-The market runs on Facebook groups and WhatsApp chats. A listing is a post with a few photos and a price. Compatibility gets worked out one private message at a time. Popular posts collect dozens of replies, and a good apartment posted on a busy day sinks out of sight. The information is fragmented, matching is done by hand, and neither side can easily see who would actually fit.
+<a href="https://omri1227.github.io/RooMe-Showcase/demo/"><img src="media/video/roome-demo-preview.gif" alt="Two phones side by side. Noa swipes right on an apartment, Omer reviews her profile and accepts, and both can now talk." width="860"></a>
 
-## The Solution
+<sub>Real app screens with synthetic people and homes. Click for the full 83-second walkthrough.</sub>
 
-RooMe matches seekers with an apartment *and* its household. Seekers swipe through a feed of eligible apartments, each with an explainable match percentage and their connection to the current roommates. Twice a day, they receive up to three curated recommendations. Owners review scored applicants, and contact details are revealed only after a mutual match.
+</div>
 
-<!-- Phase 2: two-phone seeker/owner workflow GIF -->
+## The problem
 
-Each product question maps onto a distinct computational problem:
+I ran into this as a student in Be'er Sheva. Finding a room here usually means moving in with two or three people you have never met. Listings tell you the price and the street. They don't tell you whether you'll get along, whether the kitchen stays clean, or that your classmate's best friend lives there.
+
+Housing sites match people to *apartments*. The harder question is whether they fit the *household*, and whether the household wants them too. RooMe treats both as one matching problem.
+
+## The product
+
+Seekers get a feed of homes ranked by fit, see how they're connected to the roommates, and receive up to three recommendations twice a day. Publishers review interested people and decide. Phone numbers open only after both sides say yes.
+
+<a href="https://omri1227.github.io/RooMe-Showcase/demo/"><img src="media/screenshots/five-screens.webp" alt="Five RooMe screens: feed with match scores, connection to a roommate, Top 3 recommendations, interested applicants, and an open house with replies." width="100%"></a>
+
+## The computer science behind it
+
+Each product question turned out to be a different computational problem.
 
 | Product question | Computational problem | Approach |
 |---|---|---|
-| Does this apartment fit me, and do I fit it? | Multi-criteria scoring under hard constraints | Weighted, availability-normalized scoring |
-| Do I know anyone who lives there? | Strongest bounded-length path in a weighted graph | Hop-layered dynamic programming (Bellman–Ford-style) |
-| Which three apartments should each person see? | Allocation on a bipartite graph | Lexicographic mixed-integer linear programming |
-| What does this person actually prefer? | Learning from implicit feedback | Hierarchical logistic regression with staged rollout |
+| How well do this student and this home fit each other? | Scoring many criteria under hard constraints | Two-way filters, then a weighted average that handles missing data |
+| Do I know someone who lives there? | Strongest path of at most three edges in a weighted graph | Dynamic programming in three rounds, in the style of Bellman–Ford |
+| Which homes should we recommend, given everyone else? | Allocation on a bipartite graph | Mixed-integer linear programming with goals solved in strict priority order |
+| What can we learn from likes and passes? | Learning from implicit feedback | Hierarchical logistic regression, **built but not yet influencing scores** |
 
-## Engineering Highlights
+## Explore it yourself
 
-<!-- Phase 2: Local Matching slide -->
-### 1. Local matching: weighted compatibility scoring
+Four interactive pages that run in the browser, with nothing to install.
 
-Fit depends on eleven criteria, from rent and walking time to roommates' ages, cleanliness, smoking and pets. People weigh these differently, and profiles are often incomplete. Deal-breakers are **hard filters**, applied in both directions: the household's rules and the seeker's. The remaining pairs get an **importance-weighted average** of per-criterion matches. Importance changes a criterion's weight, never its curve. Missing data is removed from the calculation, not counted as a mismatch. Users see a percentage with a per-criterion breakdown.
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="https://omri1227.github.io/RooMe-Showcase/interactive/social-graph/"><img src="media/previews/social-graph.webp" alt="A network of students with the strongest path from Noa to Omer highlighted"></a>
+<h3>Explore the social graph</h3>
+A friend of a friend can be a stronger link than a shared hometown. Pick a student and watch the search find the best path.
+<br><br><b><a href="https://omri1227.github.io/RooMe-Showcase/interactive/social-graph/">▶ Open the demo</a></b> · <a href="docs/social-graph.md">Deep dive</a>
+</td>
+<td width="50%" valign="top">
+<a href="https://omri1227.github.io/RooMe-Showcase/interactive/global-optimization/"><img src="media/previews/global-optimization.webp" alt="Students connected to the apartments recommended to them"></a>
+<h3>Optimize a whole community</h3>
+If everyone sees their own favorites, everyone sees the same homes. Compare that with choosing all lists together.
+<br><br><b><a href="https://omri1227.github.io/RooMe-Showcase/interactive/global-optimization/">▶ Open the demo</a></b> · <a href="docs/global-matching.md">Deep dive</a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="https://omri1227.github.io/RooMe-Showcase/interactive/match-scoring/"><img src="media/previews/match-scoring.webp" alt="A 98 percent match score broken down into eleven criteria"></a>
+<h3>Change the answers, watch the score</h3>
+Move the sliders and see how eleven criteria and one social connection become a single percentage.
+<br><br><b><a href="https://omri1227.github.io/RooMe-Showcase/interactive/match-scoring/">▶ Open the demo</a></b> · <a href="docs/local-matching.md">Deep dive</a>
+</td>
+<td width="50%" valign="top">
+<a href="https://omri1227.github.io/RooMe-Showcase/interactive/architecture/"><img src="media/previews/architecture.webp" alt="The app, API, database, worker and outside services"></a>
+<h3>Follow one tap through the system</h3>
+Step through publishing a home, preparing the Top 3 and creating a match, from phone to database and back.
+<br><br><b><a href="https://omri1227.github.io/RooMe-Showcase/interactive/architecture/">▶ Open the demo</a></b> · <a href="docs/architecture.md">Deep dive</a>
+</td>
+</tr>
+</table>
 
-→ [Deep dive: formula, worked example, two-sided compatibility](docs/local-matching.md)
+## How it's built
 
-<!-- Phase 2: Social Graph slide -->
-### 2. Social graph: hop-layered dynamic programming
+A **Flutter** app talks to a **FastAPI** backend through a client generated from the API contract. A separate **worker** runs the optimization (PuLP/CBC) and model training (NumPy/SciPy) on a schedule. Data lives in **SQLite**, photos in private **Cloudflare R2** storage, and address checks use **Google Maps**. It all runs in one **Docker** container on Railway.
 
-Knowing someone in the apartment matters. Users form a **weighted graph** whose edges are friendships, shared degree and year, and shared hometown. A friend's friend can be a stronger connection than a direct hometown link, so neither fewest-hops nor classic shortest-path search fits. A **three-round, Bellman–Ford-style dynamic program** finds the exact strongest *simple* path of up to three edges, verified against brute force. Users see "how you're connected" to the current roommates, and the match score gets a bounded bonus.
+| Decision | Why | What it costs |
+|---|---|---|
+| Solve recommendations on a schedule, not on request | A tap never waits for a solver | Lists are fresh twice a day, not every second |
+| Settle coverage and fairness before match quality | No home is flooded while others are never shown, and no student loses a list to improve someone else's | In the demo market, the average score drops from 90.4 to 87.7 |
+| SQLite instead of a database server | Full transactions with nothing extra to operate | One writer and one machine; PostgreSQL is the growth path |
+| Learned ranking starts at zero influence | A new model must prove itself before it affects anyone | No personalization from behavior yet |
 
-→ [Deep dive: path strength, algorithm, simple-path handling, complexity](docs/social-graph.md)
+Correctness is checked, not assumed. The path search and the optimizer are compared with brute force on small cases, and concurrency tests cover competing writes. The backend has more than 1,800 test functions and the app more than 400.
 
-<!-- Phase 2: Global MILP slide -->
-### 3. Global matching: lexicographic MILP
+**Status:** working pre-release. The backend is deployed with a seeded demo community, and the iOS app is in device testing. There is no public launch, so I make no claims about usage or performance.
 
-If everyone received their personal top three, the same few apartments would be recommended to everyone. Top 3 is therefore solved as an **allocation on a bipartite graph** of seekers and apartments, with match scores as edge weights. A **mixed-integer linear program** optimizes seven levels in strict priority order: seekers with at least one, two and three recommendations; listings with exposure; fairness relative to free rooms; match quality; then a deterministic tie-break. A **maximum b-matching** guarantees that candidate pruning never reduces first-recommendation coverage. These are recommendations, not leases.
+## My role
 
-→ [Deep dive: formulation, the seven levels, pruning proof, solver and fallback](docs/global-matching.md)
+I identified the problem, shaped the product, defined the matching logic, and made the engineering and product decisions. I built RooMe with AI-assisted development tools. They sped up the implementation. Deciding what to build, which trade-offs to accept and how to verify the result stayed with me.
 
-<!-- Phase 2: Personalized Learning visualization -->
-### 4. Personalized learning: hierarchical logistic regression
+The application's source code is private. The [technical documentation](docs/README.md) explains the algorithms in depth, including limitations.
 
-Fixed weights are a reasoned starting point; behavior reveals more. Swipes become **implicit-feedback labels** on immutable feature snapshots. A global logistic model learns per-criterion weights and curve corrections, regularized toward the deterministic weights. Per-user adjustments are then shrunk toward the global model, so new users start from it. Learned scores are blended in through α, which increases only after gates on data volume and significant improvement are passed. **Current status:** the pipeline is implemented and tested, but the deployment runs at Stage 0 (α = 0). No learned model affects what users see.
-
-→ [Deep dive: model, priors, worked example, evaluation and rollout](docs/personalized-learning.md)
-
-## Architecture & Deployment
-
-<!-- Phase 2: architecture diagram -->
-- **Flutter/Dart + Riverpod** client with a Dart API client **generated from the OpenAPI contract** of a versioned **FastAPI** REST API.
-- **Domain services** share one set of eligibility rules, so the feed, Top 3 and the optimizer cannot disagree.
-- **SQLModel + SQLite + Alembic**, with transactional writes and reversible, tested migrations.
-- **A separate worker process** runs the scheduled optimization and training. A database lease and per-slot job records prevent duplicate runs.
-- **Cloudflare R2** stores images privately and serves them through short-lived signed URLs. **Google Maps** runs server-side only, to validate addresses and compute walking times to campus.
-- **Railway** hosts a pre-release deployment: the API and the worker run as two processes in one container, sharing the SQLite volume. There is no public launch yet.
-
-→ [Deep dive: architecture decisions, reliability and trade-offs](docs/architecture.md)
-
-## Technical Documentation
-
-| Document | Covers |
-|---|---|
-| [Local matching](docs/local-matching.md) | Hard filters, the scoring formula, missing data, explainability |
-| [Social graph](docs/social-graph.md) | Graph model, hop-layered DP, correctness, complexity |
-| [Global matching](docs/global-matching.md) | Bipartite MILP, seven lexicographic levels, pruning, solver |
-| [Personalized learning](docs/personalized-learning.md) | Hierarchical logistic regression, rollout, current status |
-| [Architecture](docs/architecture.md) | Client, API, persistence, worker, R2, Maps, Railway |
-
-An [overview of how the components connect](docs/algorithms.md) is also available.
+<sub>All people, homes and scores are synthetic, and demo weights, curves and cutoffs are illustrative. [Credits](CREDITS.md)</sub>
