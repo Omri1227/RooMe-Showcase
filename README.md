@@ -94,7 +94,11 @@ Correctness is checked, not assumed. On small random cases, the optimizer must m
 
 ## My role
 
-I identified the problem, shaped the product, defined the matching logic, and made the engineering and product decisions. I built RooMe with AI-assisted development tools. They sped up the implementation. Deciding what to build, which trade-offs to accept and how to verify the result stayed with me.
+I identified the problem, shaped the product and defined the matching logic. The work then went in three steps:
+
+1. **Backend, first version.** I came up with most of the backend's core ideas and built the first version.
+2. **Backend, finished product.** I developed it further together with Claude, an AI coding assistant.
+3. **App interface.** Claude implemented the UI, following my rules and guidance.
 
 The application's source code is private. The [technical documentation](docs/README.md) explains the algorithms in depth, including limitations.
 
