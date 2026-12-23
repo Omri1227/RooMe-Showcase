@@ -1,0 +1,21 @@
+[project]
+name = "roome-engineering-examples"
+version = "1.0.0"
+description = "Runnable, synthetic versions of the algorithms behind RooMe"
+requires-python = ">=3.11"
+dynamic = ["dependencies"]
+
+[tool.setuptools]
+packages = []
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["."]
+# PuLP 3 announces its version 4 on every variable. requirements.txt keeps it below 4.
+filterwarnings = ["ignore::DeprecationWarning:pulp", "ignore::DeprecationWarning:global_optimization"]
+
+[tool.ruff]
+line-length = 100
