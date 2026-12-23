@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md) · [Documentation index](README.md)
 
-**[▶ Try the interactive demo](https://omri1227.github.io/RooMe-Showcase/interactive/global-optimization/)** · [Illustrated case study (PDF, 14 pages)](case-studies/global-optimization.pdf)
+**[▶ Try the interactive demo](https://omri1227.github.io/RooMe-Showcase/interactive/global-optimization/)** · [View implementation](../engineering-examples/global_optimization/optimizer.py) · [Illustrated case study (PDF, 14 pages)](case-studies/global-optimization.pdf)
 
 <img src="../media/diagrams/global-optimization.webp" alt="Two graphs of 14 students and 10 apartments. Personal best lists crowd three apartments, and lists chosen together spread out." width="760">
 

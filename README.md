@@ -9,7 +9,7 @@
 
 A mobile app that matches students with a shared apartment **and the roommates who already live in it**,<br>using graph search, mathematical optimization and explainable scoring.
 
-**[▶ Watch the demo](https://omri1227.github.io/RooMe-Showcase/demo/)** &nbsp;·&nbsp; **[Try the algorithms](https://omri1227.github.io/RooMe-Showcase/#explore)** &nbsp;·&nbsp; [Read the deep dives](docs/README.md)
+**[▶ Watch the demo](https://omri1227.github.io/RooMe-Showcase/demo/)** &nbsp;·&nbsp; **[Try the algorithms](https://omri1227.github.io/RooMe-Showcase/#explore)** &nbsp;·&nbsp; **[Read the code](#explore-the-code)** &nbsp;·&nbsp; [Deep dives](docs/README.md)
 
 Designed and built by **[Omri Schein](https://github.com/Omri1227)**
 
@@ -77,6 +77,20 @@ Step through publishing a home, preparing the Top 3 and creating a match, from p
 </tr>
 </table>
 
+## Explore the code
+
+Five short Python programs show the core of each algorithm. They run on synthetic data with nothing else to set up, and they were compared with the private implementation on the same inputs.
+
+| Component | Idea | Implementation | Try it |
+|---|---|---|---|
+| Data models | Entities that can't be invalid | [`models.py`](engineering-examples/data_models/models.py) | [Tests](engineering-examples/data_models/test_models.py) · [Example](engineering-examples/data_models/example.py) |
+| Social graph | Layered dynamic programming over simple paths | [`strongest_path.py`](engineering-examples/social_graph/strongest_path.py) | [Tests](engineering-examples/social_graph/test_strongest_path.py) · [Example](engineering-examples/social_graph/example.py) |
+| Global optimization | Lexicographic integer programming, maximum matching | [`optimizer.py`](engineering-examples/global_optimization/optimizer.py) | [Tests](engineering-examples/global_optimization/test_optimizer.py) · [Example](engineering-examples/global_optimization/example.py) |
+| Compatibility scoring | A weighted average that handles missing data | [`scoring.py`](engineering-examples/compatibility_scoring/scoring.py) | [Tests](engineering-examples/compatibility_scoring/test_scoring.py) · [Example](engineering-examples/compatibility_scoring/example.py) |
+| Personalized learning (not active) | Hierarchical logistic regression, empirical Bayes | [`hierarchy.py`](engineering-examples/personalized_learning/hierarchy.py) | [Tests](engineering-examples/personalized_learning/test_learning.py) · [Example](engineering-examples/personalized_learning/example.py) |
+
+[How to run them, and what was simplified](engineering-examples/README.md)
+
 ## How it's built
 
 A **Flutter** app talks to a **FastAPI** backend through a client generated from the API contract. A separate **worker** runs the optimization (PuLP/CBC) and model training (NumPy/SciPy) on a schedule. Data lives in **SQLite**, photos in private **Cloudflare R2** storage, and address checks use **Google Maps**. It all runs in one **Docker** container on Railway.
@@ -100,6 +114,6 @@ I identified the problem, shaped the product and defined the matching logic. The
 2. **Backend, finished product.** I developed it further together with Claude, an AI coding assistant.
 3. **App interface.** Claude implemented the UI, following my rules and guidance.
 
-The application's source code is private. The [technical documentation](docs/README.md) explains the algorithms in depth, including limitations.
+The application's source code is private. The [code examples](engineering-examples/README.md) show the core algorithms, and the [technical documentation](docs/README.md) explains them in depth, including limitations.
 
 <sub>All people, homes and scores are synthetic, and demo weights, curves and cutoffs are illustrative. [Credits](docs/CREDITS.md)</sub>

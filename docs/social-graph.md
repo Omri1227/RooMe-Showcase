@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md) · [Documentation index](README.md)
 
-**[▶ Try the interactive demo](https://omri1227.github.io/RooMe-Showcase/interactive/social-graph/)** · [Illustrated case study (PDF, 13 pages)](case-studies/social-graph.pdf)
+**[▶ Try the interactive demo](https://omri1227.github.io/RooMe-Showcase/interactive/social-graph/)** · [View implementation](../engineering-examples/social_graph/strongest_path.py) · [Illustrated case study (PDF, 13 pages)](case-studies/social-graph.pdf)
 
 <img src="../media/diagrams/social-graph.webp" alt="A graph of 19 fictional students. The strongest path from Noa to Omer runs through Daniel." width="760">
 
