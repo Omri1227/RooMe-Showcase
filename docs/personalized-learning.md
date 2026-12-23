@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md) · [Documentation index](README.md)
 
-**[▶ Try the α dial in the interactive demo](https://omri1227.github.io/RooMe-Showcase/interactive/match-scoring/)** · [Illustrated case study (PDF, pages 7 to 15)](case-studies/match-scoring.pdf)
+**[▶ Try the α dial in the interactive demo](https://omri1227.github.io/RooMe-Showcase/interactive/match-scoring/)** · [View implementation](../engineering-examples/personalized_learning/hierarchy.py) · [Illustrated case study (PDF, pages 7 to 15)](case-studies/match-scoring.pdf)
 
 > **Status: implemented, not active.** The datasets, both model layers, evaluation, the model registry, rollout gates, rollback and the scheduled training jobs are implemented and tested. The deployed system runs at **Stage 0 (α = 0)**: every score and ranking that users see comes from the deterministic model in [local matching](local-matching.md). No learned model influences recommendations. No accuracy or engagement results are claimed.
 
@@ -116,12 +116,16 @@ The same validation window also selects the prior widths and fits the calibratio
 ## 6. From learned score to displayed score
 
 ```
-LearnedRaw   = Σ_k a_k · c_k(u) / Σ_k a_k · C_k^max(u)         availability-normalized, like the deterministic score
+LearnedRaw   = (Σ_k a_k · c_k(u) + a_pd · λ · m_price · m_distance)
+               / (Σ_k a_k · C_k^max(u) + a_pd · max(λ, 0))        availability-normalized, like the deterministic score
 LearnedBase  = quantile-map(LearnedRaw)                        onto the deterministic score's distribution
 DisplayBase  = (1 − α) · DeterministicScore + α · LearnedBase
 MatchScore   = min(100, DisplayBase + SocialBonus)
 ```
 
+- `c_k(u)` is criterion *k*'s contribution for this user, including curve corrections and personal shapes. `C_k^max(u)` is its best possible value.
+- The **price × distance interaction** appears in both sums, so a perfect match still reaches 1 when `λ` is positive. `a_pd` is 1 only when price and distance are both available. A negative `λ` has its best value at 0, so it adds nothing to the denominator.
+- The intercept, the surface and position biases, the missingness terms and the social controls are left out of `LearnedRaw`. They matter for the probability, not for ranking homes.
 - The **quantile map** keeps the displayed percentage on a familiar scale, so introducing a model doesn't suddenly shift everyone's numbers.
 - **α is one marketplace-wide value** set by the rollout stage. At α = 0, `DisplayBase` is *exactly* the deterministic score.
 - Top 3 uses the same `MatchScore` as its quality term, but never explores.

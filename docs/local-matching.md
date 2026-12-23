@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md) · [Documentation index](README.md)
 
-**[▶ Try the interactive demo](https://omri1227.github.io/RooMe-Showcase/interactive/match-scoring/)** · [Illustrated case study (PDF, 15 pages)](case-studies/match-scoring.pdf)
+**[▶ Try the interactive demo](https://omri1227.github.io/RooMe-Showcase/interactive/match-scoring/)** · [View implementation](../engineering-examples/compatibility_scoring/scoring.py) · [Illustrated case study (PDF, 15 pages)](case-studies/match-scoring.pdf)
 
 <img src="../media/diagrams/match-scoring.webp" alt="How filters, eleven weighted criteria and a social connection become a 98 percent match score." width="760">
 
@@ -133,7 +133,7 @@ Scoring one pair is O(k + |household| · |group|): eleven criteria, with the age
 
 <img src="../media/screenshots/01-feed-compatibility.webp" alt="Feed card with a 98 percent match score" width="300">
 
-- **Seeker:** a match percentage on each feed card and on the apartment page, with a breakdown there showing which criteria matched, which didn't, and which couldn't be evaluated.
+- **Seeker:** a match percentage on the feed card and on the apartment page, whenever enough criteria are available (§6). The apartment page also has a breakdown of which criteria matched, which didn't, and which couldn't be evaluated.
 - **Owner:** each applicant's deterministic score and breakdown for that apartment. It is never the seeker's personalized score.
 - **No misleading numbers:** a pair that fails a filter but is still visible, for example through a shared link or an existing application, is shown without a percentage.
 
